@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateSimilarity } from "./rss.js";
+import { calculateSimilarity, sanitizeBriefSummary } from "./rss.js";
 
 describe("RSS Ingestion & Deduplication Service", () => {
   it("detects identical or highly similar news titles", () => {
@@ -12,5 +12,14 @@ describe("RSS Ingestion & Deduplication Service", () => {
 
     expect(sim12).toBeGreaterThan(0.4);
     expect(sim13).toBeLessThan(0.2);
+  });
+
+  it("strips HTML and caps external RSS content to a brief fair-use summary", () => {
+    const html = "<p>خبر عاجل &amp; مهم جداً.</p> " + "تفاصيل إضافية طويلة ".repeat(40);
+    const result = sanitizeBriefSummary(html, 120);
+
+    expect(result).not.toContain("<p>");
+    expect(result).not.toContain("&amp;");
+    expect(result.length).toBeLessThanOrEqual(125);
   });
 });

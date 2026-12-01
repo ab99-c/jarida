@@ -35,6 +35,31 @@ function normalizeText(text: string): string {
 }
 
 /**
+ * Strips HTML and caps external RSS text to a brief fair-use excerpt
+ * so full third-party articles are never republished verbatim.
+ */
+export function sanitizeBriefSummary(raw: string, maxLength = 420): string {
+  const plain = raw
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#\d+;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (plain.length <= maxLength) return plain;
+
+  const sliced = plain.slice(0, maxLength);
+  const lastPeriod = Math.max(sliced.lastIndexOf("."), sliced.lastIndexOf("؟"), sliced.lastIndexOf("!"));
+  if (lastPeriod >= Math.floor(maxLength * 0.6)) {
+    return sliced.slice(0, lastPeriod + 1).trim();
+  }
+  const lastSpace = sliced.lastIndexOf(" ");
+  return (lastSpace > 0 ? sliced.slice(0, lastSpace) : sliced).trim() + "…";
+}
+
+/**
  * Calculates Jaccard token similarity between two Arabic strings.
  */
 export function calculateSimilarity(textA: string, textB: string): number {
@@ -149,10 +174,11 @@ export async function fetchAndStoreRSS() {
         }
 
         try {
+          const briefSummary = sanitizeBriefSummary(summary, 420);
           await db.insert(articles).values({
             title,
-            summary: summary.slice(0, 800),
-            content: item.content || summary,
+            summary: briefSummary,
+            content: briefSummary,
             source: feedInfo.name,
             url,
             imageUrl,
@@ -203,7 +229,10 @@ export async function fetchLatestRSS() {
           const publishedAt = item.pubDate ? new Date(item.pubDate) : new Date();
 
           const url = item.link.trim().split("?")[0].replace(/\/$/, "");
-          const rawSummary = (item.contentSnippet || item.summary || item.content || item.title).slice(0, 500).trim();
+          const rawSummary = sanitizeBriefSummary(
+            item.contentSnippet || item.summary || item.content || item.title,
+            420
+          );
           const imageUrl =
             item.enclosure?.url ||
             (item.media as any)?.$?.url ||
@@ -212,7 +241,7 @@ export async function fetchLatestRSS() {
             id: url,
             title: item.title.trim(),
             summary: rawSummary,
-            content: item.content || rawSummary,
+            content: rawSummary,
             source: feedInfo.name,
             url,
             imageUrl,

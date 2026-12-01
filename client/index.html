@@ -6,11 +6,21 @@
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
-    <title>جريدة الأفق — Jarida Live</title>
+    <title>جريدة الأفق — قراءة هادئة بعيداً عن ضجيج التواصل الاجتماعي</title>
     <meta name="theme-color" content="#233c30" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="description" content="جريدة عربية تفاعلية بتقليب صفحات واقعي وتحديثات يومية." />
+    <meta name="description" content="جريدة عربية رقمية يومية بتجربة تقليب صفحات واقعية — خلاصة الأخبار الموثوقة في دقائق وبهدوء تام بعيداً عن فوضى مواقع التواصل." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:site_name" content="جريدة الأفق — Jarida" />
+    <meta property="og:title" content="جريدة الأفق — عددك اليومي الهادئ بعيداً عن ضجيج السوشيال ميديا" />
+    <meta property="og:description" content="اقرأ خلاصة أخبار اليوم الموثوقة بتجربة جريدة ورقية تفاعلية، مع قارئ صوتي وأرشيف يومي وألعاب ذهنية." />
+    <meta property="og:image" content="/icons/jarida-icon-512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="جريدة الأفق — جريدتك العربية اليومية الهادئة" />
+    <meta name="twitter:description" content="خلاصة الأخبار الموثوقة بتجربة تقليب صفحات واقعية بعيداً عن ضجيج مواقع التواصل." />
+    <meta name="twitter:image" content="/icons/jarida-icon-512.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/jarida-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/jarida-icon-192.png" />
@@ -22,10 +32,19 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script
-      defer
-      src="%VITE_ANALYTICS_ENDPOINT%/umami"
-      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script>
+    <script>
+      (function () {
+        var endpoint = "%VITE_ANALYTICS_ENDPOINT%";
+        var websiteId = "%VITE_ANALYTICS_WEBSITE_ID%";
+        if (endpoint && websiteId && endpoint.indexOf("%VITE_") === -1 && websiteId.indexOf("%VITE_") === -1) {
+          var s = document.createElement("script");
+          s.defer = true;
+          s.src = endpoint.replace(/\/$/, "") + "/umami";
+          s.setAttribute("data-website-id", websiteId);
+          document.body.appendChild(s);
+        }
+      })();
+    </script>
   </body>
 
 </html>
