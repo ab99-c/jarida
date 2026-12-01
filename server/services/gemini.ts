@@ -140,30 +140,124 @@ ${itemsText}
   );
 }
 
+export interface CommentModerationContext {
+  authorName?: string;
+  articleTitle?: string;
+  articleSummary?: string;
+}
+
+export interface CommentModerationResult {
+  isAllowed: boolean;
+  reason?: string;
+  category?: "allowed" | "abusive" | "off_topic" | "spam" | "unavailable";
+}
+
 /**
- * Moderates reader comments for spam, profanity, and harmful content.
+ * Parses the AI moderation verdict with strict fail-closed behavior.
  */
-export async function moderateComment(content: string): Promise<{ isAllowed: boolean; reason?: string }> {
-  // Fast rule-based checks
+export function parseModerationVerdict(verdict: string | null): CommentModerationResult {
+  if (!verdict) {
+    return {
+      isAllowed: false,
+      category: "unavailable",
+      reason: "تعذّر التحقق الآلي من التعليق حالياً. يُرجى المحاولة مجدداً بعد قليل.",
+    };
+  }
+
+  const normalized = verdict.trim();
+  if (normalized.includes("مرفوض_مسيء")) {
+    return {
+      isAllowed: false,
+      category: "abusive",
+      reason: "التعليق يتعارض مع ميثاق النشر الصحفي الهادئ في جريدة الأفق.",
+    };
+  }
+  if (normalized.includes("مرفوض_خارج_الموضوع")) {
+    return {
+      isAllowed: false,
+      category: "off_topic",
+      reason: "يُرجى إبقاء التعليق في صلب موضوع الخبر.",
+    };
+  }
+  if (normalized.includes("مرفوض_سبام")) {
+    return {
+      isAllowed: false,
+      category: "spam",
+      reason: "المحتوى الترويجي أو المكرر غير مسموح به في التعليقات.",
+    };
+  }
+  if (normalized.includes("مرفوض")) {
+    return {
+      isAllowed: false,
+      category: "abusive",
+      reason: "التعليق يتعارض مع ميثاق النشر الصحفي.",
+    };
+  }
+  if (normalized === "مقبول" || normalized.startsWith("مقبول")) {
+    return { isAllowed: true, category: "allowed" };
+  }
+
+  // Fail-closed on ambiguous AI output
+  return {
+    isAllowed: false,
+    category: "unavailable",
+    reason: "لم يتمكن النظام من التحقق من ملاءمة التعليق. يُرجى إعادة صياغته بوضوح.",
+  };
+}
+
+/**
+ * Moderates reader comments for spam, profanity (including Arabic dialects & Arabizi),
+ * off-topic chatter, and abusive author names. Fails closed when AI is unavailable.
+ */
+export async function moderateComment(
+  content: string,
+  context?: CommentModerationContext,
+): Promise<CommentModerationResult> {
   const trimmed = content.trim();
-  if (trimmed.length < 2 || /(http|https|www\.|\.com|\.net|\.ru|\.xyz|<script|eval\()/i.test(trimmed)) {
-    return { isAllowed: false, reason: "الروابط والمحتوى الترويجي غير مسموح به في التعليقات" };
+  const author = (context?.authorName || "").trim();
+
+  // Fast rule-based checks (links, scripts, phone-spam, gibberish)
+  const spamPattern = /(http|https|www\.|\.com|\.net|\.org|\.ru|\.xyz|t\.me|wa\.me|<script|eval\()/i;
+  if (trimmed.length < 2 || spamPattern.test(trimmed) || spamPattern.test(author)) {
+    return {
+      isAllowed: false,
+      category: "spam",
+      reason: "الروابط والمحتوى الترويجي غير مسموح به في التعليقات.",
+    };
   }
 
-  const prompt = `قيّم التعليق التالي المكتوب على مقال صحفي:
-"${trimmed}"
-
-هل يحتوي هذا التعليق على:
-1. سباب أو شتائم أو ألفاظ نابية؟
-2. تحريض على الكراهية أو العنف؟
-3. سبام أو رسائل دعائية متكررة؟
-
-أجب بكلمة واحدة فقط: إما "مقبول" أو "مرفوض".`;
-
-  const verdict = await callGemini(prompt);
-  if (verdict && verdict.includes("مرفوض")) {
-    return { isAllowed: false, reason: "التعليق يتعارض مع ميثاق النشر الصحفي" };
+  if (/(.)\1{7,}/.test(trimmed)) {
+    return {
+      isAllowed: false,
+      category: "spam",
+      reason: "يُرجى كتابة تعليق هادف ومفهوم بعيداً عن التكرار العشوائي.",
+    };
   }
 
-  return { isAllowed: true };
+  const articleContextBlock = context?.articleTitle
+    ? `عنوان الخبر: "${context.articleTitle}"\nملخص الخبر: "${(context.articleSummary || "").slice(0, 300)}"\n`
+    : "";
+
+  const authorBlock = author ? `اسم المعلّق: "${author}"\n` : "";
+
+  const prompt = `${articleContextBlock}${authorBlock}التعليق: "${trimmed}"
+
+أنت مشرف صارم في جريدة إخبارية عربية هادئة ومحترمة. قيّم اسم المعلّق والتعليق وفق القواعد التالية:
+1. "مرفوض_مسيء": إذا كان هناك سباب أو شتائم أو إهانة شخصية أو سخرية جارحة أو تحريض على الكراهية أو ألفاظ نابية بأي لغة أو لهجة (الفصحى، الدارجة المغربية، اللهجات العربية، الفرنسية، الإنجليزية، أو العرنسية بالأرقام مثل 3 و 7 و 9، أو رموز مبطّنة) سواء في التعليق أو في اسم المعلّق.
+2. "مرفوض_خارج_الموضوع": إذا كان عنوان الخبر موجوداً وكان التعليق خارجاً تماماً عن موضوع الخبر (دردشة عشوائية، تفاهة، تشتيت، أو حديث في شأن لا علاقة له بالخبر). اسمح بالتعليقات المحترمة التي تناقش الخبر أو تعبّر عن رأي موجز مرتبط به.
+3. "مرفوض_سبام": إذا كان إعلاناً أو ترويجاً أو سباماً أو طلب متابعة.
+4. "مقبول": فقط إذا كان محترماً، خالياً من الإساءة، ومرتبطاً بموضوع الخبر.
+
+أجب بكلمة واحدة فقط من الخيارات الأربعة:
+مقبول
+مرفوض_مسيء
+مرفوض_خارج_الموضوع
+مرفوض_سبام`;
+
+  const verdict = await callGemini(
+    prompt,
+    "أنت نظام مراقبة تعليقات صحفية صارم. أجب بكلمة التصنيف الواحدة فقط بدون أي شرح إضافي.",
+  );
+
+  return parseModerationVerdict(verdict);
 }

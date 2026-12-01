@@ -11,6 +11,8 @@ import { moderateComment } from "./services/gemini.js";
 
 // Rate limiter for comments: ip -> timestamps
 const commentRateLimits = new Map<string, number[]>();
+// Repeat-offender cooldown: ip -> strike timestamps & block expiry
+const offenderCooldowns = new Map<string, { strikes: number[]; blockedUntil: number }>();
 
 function checkRateLimit(ip: string, limit = 5, windowMs = 60000): boolean {
   const now = Date.now();
@@ -19,6 +21,21 @@ function checkRateLimit(ip: string, limit = 5, windowMs = 60000): boolean {
   timestamps.push(now);
   commentRateLimits.set(ip, timestamps);
   return true;
+}
+
+function isOffenderBlocked(ip: string): boolean {
+  const entry = offenderCooldowns.get(ip);
+  if (!entry) return false;
+  return Date.now() < entry.blockedUntil;
+}
+
+function recordOffenderStrike(ip: string, windowMs = 15 * 60000, cooldownMs = 15 * 60000): void {
+  const now = Date.now();
+  const prev = offenderCooldowns.get(ip) || { strikes: [], blockedUntil: 0 };
+  const recentStrikes = prev.strikes.filter((t) => now - t < windowMs);
+  recentStrikes.push(now);
+  const blockedUntil = recentStrikes.length >= 2 ? now + cooldownMs : prev.blockedUntil;
+  offenderCooldowns.set(ip, { strikes: recentStrikes, blockedUntil });
 }
 
 export const appRouter = router({
@@ -142,6 +159,10 @@ export const appRouter = router({
           ctx.req.socket.remoteAddress ||
           "unknown";
 
+        if (isOffenderBlocked(clientIp)) {
+          throw new Error("تم تعليق إمكانية التعليق مؤقتاً لمدة 15 دقيقة بسبب تكرار مخالفة ميثاق النشر.");
+        }
+
         if (!checkRateLimit(clientIp, 5, 60000)) {
           throw new Error("تجاوزت الحد المسموح من التعليقات. يُرجى الانتظار دقيقة قبل المحاولة مجدداً.");
         }
@@ -167,14 +188,29 @@ export const appRouter = router({
           }
         }
 
-        // Gemini AI Moderation for spam, hate speech, and profanity
-        const moderation = await moderateComment(input.content);
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+
+        // Fetch article context so AI can verify the comment stays on-topic
+        const [targetArticle] = await db
+          .select({ title: articles.title, summary: articles.summary })
+          .from(articles)
+          .where(eq(articles.id, input.articleId))
+          .limit(1);
+
+        // Gemini AI Moderation for abuse (including dialects/Arabizi), off-topic chatter, and spam
+        const moderation = await moderateComment(input.content, {
+          authorName: input.authorName,
+          articleTitle: targetArticle?.title,
+          articleSummary: targetArticle?.summary,
+        });
         if (!moderation.isAllowed) {
+          if (moderation.category === "abusive" || moderation.category === "spam") {
+            recordOffenderStrike(clientIp);
+          }
           throw new Error(moderation.reason || "التعليق يتعارض مع ميثاق النشر الصحفي.");
         }
 
-        const db = await getDb();
-        if (!db) throw new Error("Database not available");
         await db.insert(comments).values({
           articleId: input.articleId,
           authorName: input.authorName.trim(),
