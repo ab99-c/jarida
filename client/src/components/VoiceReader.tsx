@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { GoogleGenAI, Modality } from "@google/genai";
-import { Mic, Loader2, Volume2, X, Radio, PhoneOff, AlertCircle } from "lucide-react";
+import { Mic, MicOff, Loader2, Volume2, X, Radio, PhoneOff, AlertCircle } from "lucide-react";
 import { getApiBaseUrl } from "@/lib/apiBase";
 
 interface VoiceReaderProps {
@@ -19,9 +19,27 @@ export default function VoiceReader({
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isMicMuted, setIsMicMuted] = useState(false);
+  const [dialect, setDialect] = useState<"darija" | "msa">("darija");
 
   const statusRef = useRef<VoiceStatus>("idle");
   statusRef.current = status;
+  const isMicMutedRef = useRef(false);
+  isMicMutedRef.current = isMicMuted;
+
+  const ensureOutputAudioContext = useCallback(async () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!outputAudioCtxRef.current || outputAudioCtxRef.current.state === "closed") {
+        outputAudioCtxRef.current = new AudioCtx({ sampleRate: 24000 });
+      }
+      if (outputAudioCtxRef.current.state === "suspended") {
+        await outputAudioCtxRef.current.resume();
+      }
+    } catch (audioErr) {
+      console.warn("[VoiceReader] Could not unlock audio context:", audioErr);
+    }
+  }, []);
 
   // Track whether the current voice session is strictly active
   const isSessionActiveRef = useRef(false);
@@ -51,7 +69,7 @@ export default function VoiceReader({
   }, []);
 
   // Complete hard-kill cleanup: guarantees 100% shutdown of microphone, audio, and websocket
-  const cleanup = useCallback(() => {
+  const cleanup = useCallback((nextStatus: VoiceStatus = "idle") => {
     isSessionActiveRef.current = false;
 
     // 1. Immediately close Live API session
@@ -97,7 +115,7 @@ export default function VoiceReader({
       outputAudioCtxRef.current = null;
     }
 
-    setStatus("idle");
+    setStatus(nextStatus);
   }, [stopAllScheduledAudio]);
 
   // Clean up when unmounting
@@ -230,9 +248,21 @@ export default function VoiceReader({
         apiVersion: "v1alpha",
       });
 
-      const promptInstruction = `أنت المذيع والمحلل الصوتي لجريدة الأفق (Jarida Live). تحدث بأسلوب إذاعي مغربي واضح ومهني ومشوق، بالدارجة المغربية المفهومة أو العربية الفصحى السلسة. ناقش واشرح المقال الحالي الذي يقرأه المستخدم:
+      await ensureOutputAudioContext();
+
+      const dialectRule =
+        dialect === "darija"
+          ? "تحدث بالدارجة المغربية الإعلامية الراقية والواضحة (دون إسفاف أو كلمات سوقية)."
+          : "تحدث باللغة العربية الفصحى الصحفية السلسة والهادئة.";
+
+      const promptInstruction = `أنت المذيع والمحلل الصوتي لجريدة الأفق (Jarida Live). ${dialectRule}
+قواعد صارمة:
+1. التزم تماماً بموضوع الخبر الحالي؛ وإذا سألك القارئ عن معلومة غير موجودة في النص، أخبره بوضوح أن الخبر لا يذكرها.
+2. إذا سمعت ضجيجاً في الخلفية أو كلاماً غير واضح، لا تخمّن، بل اطلب بلباقة إعادة السؤال.
+3. إذا خرج القارئ عن موضوع الخبر أو تحدث بأسلوب مسيء، أعده بهدوء ولباقة إلى صلب الخبر دون انفعال.
+
 العنوان: ${articleTitle || "بدون عنوان"}
-المحتوى: ${articleContent || "مقال من جريدة الأفق الرقمية"}`;
+المحتوى: ${(articleContent || "مقال من جريدة الأفق الرقمية").slice(0, 3500)}`;
 
       const session = await ai.live.connect({
         model: "gemini-3.8-live",
@@ -270,7 +300,7 @@ export default function VoiceReader({
             console.error("[VoiceReader] Session error:", err);
             if (isSessionActiveRef.current) {
               setErrorMessage("حدث انقطاع في الاتصال الصوتي. يمكنك المحاولة مجدداً.");
-              cleanup();
+              cleanup("error");
             }
           },
           onclose: (e: any) => {
@@ -304,9 +334,18 @@ export default function VoiceReader({
       processorNodeRef.current = processor;
 
       processor.onaudioprocess = (e) => {
-        if (!isSessionActiveRef.current || !sessionRef.current) return;
+        if (!isSessionActiveRef.current || !sessionRef.current || isMicMutedRef.current) return;
 
         const inputChannelData = e.inputBuffer.getChannelData(0);
+
+        // RMS Noise Gate: ignore faint ambient/café noise (stricter while anchor is speaking to prevent false interruptions)
+        let sumSq = 0;
+        for (let i = 0; i < inputChannelData.length; i++) {
+          sumSq += inputChannelData[i] * inputChannelData[i];
+        }
+        const rms = Math.sqrt(sumSq / inputChannelData.length);
+        const gateThreshold = statusRef.current === "speaking" ? 0.028 : 0.014;
+        if (rms < gateThreshold) return;
 
         let pcmData16k: Float32Array;
         if (inputCtx.sampleRate !== 16000) {
@@ -348,13 +387,18 @@ export default function VoiceReader({
         }
       };
 
+      // Route through a silent GainNode (gain = 0) to prevent mic-to-speaker echo loopback
+      const silentGain = inputCtx.createGain();
+      silentGain.gain.value = 0;
       source.connect(processor);
-      processor.connect(inputCtx.destination);
+      processor.connect(silentGain);
+      silentGain.connect(inputCtx.destination);
 
-      // 5. Prompt the AI Anchor immediately to speak first and greet the listener in Moroccan Darija!
+      // 5. Prompt the AI Anchor immediately to speak first and greet the listener
       try {
+        const greetLang = dialect === "darija" ? "بالدارجة المغربية الإعلامية الراقية" : "بالعربية الفصحى السلسة";
         session.sendRealtimeInput({
-          text: `أنت المذيع الصوتي لجريدة الأفق. تحدث الآن فوراً بصوتك المسموع بالدارجة المغربية ورحب بالقارئ بحرارة، وقدم له في جملتين مختصرتين ملخص هذا الخبر: "${articleTitle || "مقال اليوم"}"، واطلب منه رأيه أو سؤاله لنبدأ النقاش.`,
+          text: `أنت المذيع الصوتي لجريدة الأفق. تحدث الآن فوراً بصوتك المسموع ${greetLang} ورحب بالقارئ، وقدم له في جملتين مختصرتين ملخص هذا الخبر: "${articleTitle || "مقال اليوم"}"، واطلب منه رأيه أو سؤاله لنبدأ النقاش.`,
         });
       } catch (greetErr) {
         console.warn("[VoiceReader] Initial greeting trigger error:", greetErr);
@@ -363,7 +407,7 @@ export default function VoiceReader({
       console.error("[VoiceReader] Initialization failed:", err);
       if (isSessionActiveRef.current) {
         setErrorMessage(err?.message || "فشل الاتصال بالمساعد الصوتي.");
-        cleanup();
+        cleanup("error");
       }
     }
   };
@@ -374,19 +418,7 @@ export default function VoiceReader({
       window.speechSynthesis.cancel();
     }
 
-    // Eagerly unlock output audio context during the user click gesture
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!outputAudioCtxRef.current || outputAudioCtxRef.current.state === "closed") {
-        outputAudioCtxRef.current = new AudioCtx({ sampleRate: 24000 });
-      }
-      if (outputAudioCtxRef.current.state === "suspended") {
-        await outputAudioCtxRef.current.resume();
-      }
-    } catch (audioErr) {
-      console.warn("[VoiceReader] Could not unlock audio context during click:", audioErr);
-    }
-
+    await ensureOutputAudioContext();
     setIsModalOpen(true);
     startVoiceSession();
   };
@@ -507,6 +539,30 @@ export default function VoiceReader({
                   <span className="text-xs text-[#bda482]">جاهز لبدء المحادثة الصوتية</span>
                 </div>
               )}
+            </div>
+
+            {/* Noise Control (Mute Mic) & Dialect Controls */}
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <button
+                type="button"
+                onClick={() => setIsMicMuted((prev) => !prev)}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition cursor-pointer ${
+                  isMicMuted
+                    ? "bg-amber-900/60 border-amber-500/70 text-amber-200"
+                    : "bg-[#261a0f] border-[#7a5932]/60 text-[#e8dcbf] hover:bg-[#332213]"
+                }`}
+              >
+                {isMicMuted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                <span>{isMicMuted ? "الميكروفون مكتوم (اضغط للتحدث)" : "كتم الميكرو وسط الضجيج"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDialect((prev) => (prev === "darija" ? "msa" : "darija"))}
+                className="py-2 px-3 rounded-xl text-xs font-bold bg-[#261a0f] border border-[#7a5932]/60 text-[#d4af37] hover:bg-[#332213] transition cursor-pointer"
+                title="تبديل لغة المذيع للجلسة القادمة"
+              >
+                {dialect === "darija" ? "الدارجة" : "الفصحى"}
+              </button>
             </div>
 
             {/* Obvious, Full-Stop Exit Button */}

@@ -1139,7 +1139,7 @@ export default function Home() {
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const [enteringKey, setEnteringKey] = useState<string | null>(null);
-  const dailyEditions = (() => {
+  const dailyEditions = useMemo(() => {
     const seen = new Map<string, { key: string; pageIndex: number; count: number; lead: any }>();
     processedArticles.forEach((page, pageIndex) => {
       if (page.isBlank || !page.dayKey) return;
@@ -1149,7 +1149,7 @@ export default function Home() {
       else seen.set(page.dayKey, { key: page.dayKey, pageIndex, count: n, lead: page.leadArticle });
     });
     return Array.from(seen.values());
-  })();
+  }, [processedArticles]);
 
   const openEditionFromRack = (pageIndex: number, key: string) => {
     if (enteringKey) return;
@@ -1885,7 +1885,10 @@ export default function Home() {
               return;
             }
             const bounds = event.currentTarget.getBoundingClientRect();
-            const step = event.clientX - bounds.left < bounds.width / 2 ? 1 : -1;
+            const relX = (event.clientX - bounds.left) / Math.max(1, bounds.width);
+            // Only turn pages when tapping the outer 20% left/right margins; keep center 60% safe for calm reading
+            if (relX > 0.2 && relX < 0.8) return;
+            const step = relX <= 0.2 ? 1 : -1;
 
             if (tapTimeoutRef.current) {
               clearTimeout(tapTimeoutRef.current);
@@ -1900,6 +1903,7 @@ export default function Home() {
           onDoubleClick={(event) => {
             const target = event.target as HTMLElement;
             if (target.closest("button, a, input, textarea, select, label, [role='dialog']")) return;
+            event.stopPropagation();
             if (tapTimeoutRef.current) {
               clearTimeout(tapTimeoutRef.current);
               tapTimeoutRef.current = null;
