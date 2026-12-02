@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { formatArabicEditionDate } from "@shared/date";
-import { Volume2, VolumeX, RefreshCw, Share2, MessageSquare, Send, Check, FileText, BookOpen, Library, X, Headphones, Smartphone, Scale, Search, Archive, ChevronDown, ChevronUp, Bookmark, Vote, Sliders, Clock, Sparkles, Gamepad2 } from "lucide-react";
+import { Volume2, VolumeX, RefreshCw, Share2, MessageSquare, Send, Check, FileText, BookOpen, Library, X, Headphones, Smartphone, Scale, Search, Archive, ChevronDown, ChevronUp, Bookmark, Vote, Sliders, Clock, Sparkles, Gamepad2, Menu } from "lucide-react";
 import { isInstalledAppOrApk } from "@/lib/apiBase";
 import VoiceReader from "../components/VoiceReader";
 import ArchiveChest from "../components/ArchiveChest";
@@ -1131,6 +1131,7 @@ export default function Home() {
   const [isChestOpen, setIsChestOpen] = useState(false);
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [enteringKey, setEnteringKey] = useState<string | null>(null);
   const dailyEditions = useMemo(() => {
     const seen = new Map<string, { key: string; pageIndex: number; count: number; lead: any }>();
@@ -1522,171 +1523,198 @@ export default function Home() {
 
       {/* Unified Compact Navigation & Category Bar */}
       {isTopBarVisible && (
-        <header className="jarida-unified-navbar z-20 w-full max-w-5xl mx-auto px-2.5 py-1.5 bg-[#fbf6ec]/95 backdrop-blur-md rounded-xl shadow-xs border border-[#d8c8a5] flex flex-col gap-1.5 mb-1 flex-shrink-0 animate-in fade-in slide-in-from-top-3 duration-200">
-        {/* Row 1: Brand & Key Interactive Controls */}
-        <div className="flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar">
+        <header className="jarida-unified-navbar relative z-30 w-full max-w-5xl mx-auto px-3 py-2 bg-[#fbf6ec]/95 backdrop-blur-md rounded-xl shadow-sm border border-[#d8c8a5] flex flex-col gap-2 mb-1.5 flex-shrink-0 animate-in fade-in slide-in-from-top-3 duration-200">
+        {/* Row 1: Clean Editorial Masthead & 4 Core Actions */}
+        <div className="flex items-center justify-between gap-2">
           {/* Logo / Brand Title */}
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <span className="font-serif font-black text-sm text-[#233c30] flex items-center gap-1 whitespace-nowrap">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className="font-serif font-black text-base sm:text-lg text-[#233c30] tracking-tight whitespace-nowrap">
               جريدة الأفق
             </span>
-            <span className="hidden sm:inline-block text-[10px] bg-[#ebdcc4] text-[#6d553b] px-1.5 py-0.5 rounded font-sans">
+            <span className="hidden sm:inline-block text-[10.5px] bg-[#efe4cd] text-[#5e4b2f] px-2 py-0.5 rounded-full font-sans font-semibold border border-[#dfd0b0]">
               العدد اليومي
             </span>
           </div>
 
-          {/* Controls */}
-          <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap sm:flex-wrap justify-end flex-shrink-0">
-            {/* Audio Briefing */}
-            <button
-              type="button"
-              onClick={toggleAudioBriefing}
-              className={`jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs px-2 py-1 rounded transition cursor-pointer ${
-                isSpeakingAudio
-                  ? "bg-[#d3c49b] text-black font-bold ring-1 ring-[#947743]"
-                  : "bg-[#ebdcc4]/70 text-[#4c3924] hover:bg-[#decab0]"
-              }`}
-              title={isSpeakingAudio ? "إيقاف الموجز الصوتي" : "الموجز الصوتي لأهم العناوين"}
-            >
-              <Headphones className={`w-3.5 h-3.5 ${isSpeakingAudio ? "animate-pulse text-[#7a5b1e]" : ""}`} />
-              <span className="hidden xs:inline">{isSpeakingAudio ? "إيقاف" : "الموجز 🎙️"}</span>
-            </button>
-
+          {/* Primary Clean Controls */}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
             {/* Voice Assistant (Gemini Live) */}
             <VoiceReader
               articleTitle={currentArticleTitle}
               articleContent={currentArticleContent}
             />
 
-            {/* Archive Gallery */}
-            <button
-              type="button"
-              onClick={() => setIsChestOpen(true)}
-              className="jarida-focusable flex items-center gap-1.5 text-[11px] sm:text-xs text-[#2b2013] hover:text-black transition cursor-pointer px-2.5 py-1 rounded bg-[#efe5ce] hover:bg-[#e4d6b6] border border-[#cfbd97] font-bold shadow-2xs"
-              title="أرشيف الأعداد السابقة"
-            >
-              <Archive className="w-3.5 h-3.5 text-[#8f6d33]" />
-              <span className="hidden sm:inline">الأرشيف</span>
-            </button>
-
-            {/* Bookmarks (المقالات المحفوظة) */}
-            <button
-              type="button"
-              onClick={() => setIsBookmarksOpen(true)}
-              className="jarida-focusable hidden sm:flex items-center gap-1 text-[11px] sm:text-xs text-[#2b2013] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#efe5ce] hover:bg-[#e4d6b6] border border-[#cfbd97] font-bold shadow-2xs"
-              title="المقالات المحفوظة للقراءة بدون إنترنت"
-            >
-              <Bookmark className={`w-3.5 h-3.5 text-[#8f6d33] ${savedBookmarksCount > 0 ? "fill-[#8f6d33]" : ""}`} />
-              <span className="hidden sm:inline">محفوظاتي</span>
-              {savedBookmarksCount > 0 && (
-                <span className="min-w-[16px] h-[16px] px-1 bg-[#8f6d33] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                  {savedBookmarksCount}
-                </span>
-              )}
-            </button>
-
-            {/* Daily Poll (استطلاع الرأي) */}
-            <button
-              type="button"
-              onClick={() => setIsPollOpen(true)}
-              className="jarida-focusable hidden sm:flex items-center gap-1 text-[11px] sm:text-xs text-[#1e4620] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#e8f2e9] hover:bg-[#d8e7da] border border-[#b4d6b8] font-bold shadow-2xs"
-              title="سؤال العدد اليومي"
-            >
-              <Vote className="w-3.5 h-3.5 text-[#2d6630]" />
-              <span className="hidden sm:inline">سؤال العدد</span>
-            </button>
-
-            {/* Games & Leisure (ألعاب وتسلية الأفق) */}
+            {/* Daily Games */}
             <button
               type="button"
               onClick={() => {
                 setDefaultGameTab("wordle");
                 setIsGamesOpen(true);
               }}
-              className="jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs text-[#2b2013] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#efe5ce] hover:bg-[#e4d6b6] border border-[#cfbd97] font-bold shadow-2xs"
-              title="ألعاب وتسلية الأفق (سودوكو، بازل، إكمال الأمثال)"
+              className="jarida-focusable flex items-center gap-1.5 text-xs text-[#2b2013] hover:text-black transition cursor-pointer px-2.5 py-1 rounded-full bg-[#efe5ce] hover:bg-[#e4d6b6] border border-[#cfbd97] font-bold"
+              title="ألعاب الأفق اليومية"
             >
-              <Gamepad2 className="w-3.5 h-3.5 text-[#8f6d33]" />
-              <span className="hidden sm:inline">ألعاب 🎮</span>
+              <Gamepad2 className="w-3.5 h-3.5 text-[#7a5b24]" />
+              <span>ألعاب</span>
             </button>
 
-            {/* Reader Settings (المظهر والخط) */}
+            {/* Archive Gallery */}
             <button
               type="button"
-              onClick={() => setIsReaderSettingsOpen(true)}
-              className="jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs text-[#523d24] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#f4ebdc] hover:bg-[#ebdcc4] border border-[#cfbd97] font-bold shadow-2xs"
-              title="تخصيص المظهر، الإضاءة، وحجم الخط"
+              onClick={() => setIsChestOpen(true)}
+              className="jarida-focusable flex items-center gap-1.5 text-xs text-[#2b2013] hover:text-black transition cursor-pointer px-2.5 py-1 rounded-full bg-[#efe5ce] hover:bg-[#e4d6b6] border border-[#cfbd97] font-bold"
+              title="أرشيف الأعداد السابقة"
             >
-              <Sliders className="w-3.5 h-3.5 text-[#735431]" />
-              <span className="hidden md:inline">المظهر 🎨</span>
+              <Archive className="w-3.5 h-3.5 text-[#7a5b24]" />
+              <span className="hidden xs:inline">الأرشيف</span>
             </button>
 
-            {/* Rack */}
-            <button
-              type="button"
-              onClick={() => setIsRackOpen(true)}
-              className="jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs text-[#554a32] hover:text-black transition cursor-pointer px-1.5 py-1 rounded hover:bg-[#ebdcc4]"
-              title="رف الجرائد اليومية"
-            >
-              <Library className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">الرف</span>
-            </button>
-
-            {/* Refresh */}
-            <button
-              type="button"
-              onClick={() => refreshMutation.mutate()}
-              disabled={refreshMutation.isPending}
-              className="jarida-focusable flex items-center text-[#554a32] hover:text-black transition cursor-pointer p-1 rounded hover:bg-[#ebdcc4]"
-              title="تحديث الأخبار الآن"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshMutation.isPending ? "animate-spin" : ""}`} />
-            </button>
-
-            {/* Sound toggle */}
-            <button
-              type="button"
-              onClick={() => setIsMuted(!isMuted)}
-              className="jarida-focusable flex items-center text-[#554a32] hover:text-black transition cursor-pointer p-1 rounded hover:bg-[#ebdcc4]"
-              title={isMuted ? "تفعيل الصوت" : "كتم الصوت"}
-              aria-label={isMuted ? "تفعيل الصوت" : "كتم الصوت"}
-            >
-              {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-            </button>
-
-            {/* Download APK (ONLY shown when NOT running in installed APK or PWA) */}
-            {!isNativeApk && (
+            {/* More Tools Dropdown (keeps header ultra-clean on Web & APK) */}
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => setIsApkModalOpen(true)}
-                className="jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs text-[#1e4620] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#e1eee2] hover:bg-[#cfdfd0] border border-[#a4c9a7] font-bold shadow-2xs"
-                title="تحميل تطبيق أندرويد (APK)"
+                onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+                className={`jarida-focusable flex items-center gap-1 text-xs transition cursor-pointer px-2.5 py-1 rounded-full border font-bold ${
+                  isMoreMenuOpen
+                    ? "bg-[#233c30] text-[#f4ebdc] border-[#233c30]"
+                    : "bg-[#f5ebd6] text-[#3a2d1b] hover:bg-[#e8dab9] border-[#cfbd97]"
+                }`}
+                title="المزيد من الأدوات والإعدادات"
+                aria-expanded={isMoreMenuOpen}
               >
-                <Smartphone className="w-3.5 h-3.5 text-[#2d6630]" />
-                <span>تحميل APK 📱</span>
+                <Menu className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">المزيد</span>
               </button>
-            )}
 
-            {/* Legal Disclaimer */}
-            <button
-              type="button"
-              onClick={() => setIsLegalModalOpen(true)}
-              className="jarida-focusable flex items-center text-[#705536] hover:text-[#2a1d11] transition cursor-pointer p-1 rounded hover:bg-[#ebdcc4]"
-              title="إخلاء المسؤولية وحقوق النشر ⚖️"
-            >
-              <Scale className="w-3.5 h-3.5 text-[#8f6d33]" />
-            </button>
-
-            {/* Hide Top Bar Button */}
-            <button
-              type="button"
-              onClick={() => setIsTopBarVisible(false)}
-              className="jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs text-[#705536] hover:text-black transition cursor-pointer px-2 py-1 rounded hover:bg-[#ebdcc4] border border-transparent hover:border-[#cfbd97]"
-              title="إخفاء الشريط الفوقي (يمكن إظهاره بالضغط مرتين بأصبعك)"
-            >
-              <ChevronUp className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">إخفاء ⌃</span>
-            </button>
+              {isMoreMenuOpen && (
+                <div
+                  className="absolute left-0 mt-2 w-52 bg-[#fbf6ec] border border-[#cfbd97] rounded-xl shadow-xl py-1.5 z-50 text-xs font-sans text-[#2b2013] animate-in fade-in zoom-in-95 duration-150"
+                  dir="rtl"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toggleAudioBriefing();
+                      setIsMoreMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] flex items-center gap-2 font-medium cursor-pointer"
+                  >
+                    <Headphones className="w-3.5 h-3.5 text-[#233c30]" />
+                    <span>{isSpeakingAudio ? "إيقاف الموجز الصوتي" : "الموجز الصوتي للأخبار"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsBookmarksOpen(true);
+                      setIsMoreMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] flex items-center justify-between font-medium cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Bookmark className="w-3.5 h-3.5 text-[#7a5b24]" />
+                      <span>محفوظاتي</span>
+                    </span>
+                    {savedBookmarksCount > 0 && (
+                      <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-[#233c30] text-white font-bold">
+                        {savedBookmarksCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPollOpen(true);
+                      setIsMoreMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] flex items-center gap-2 font-medium cursor-pointer"
+                  >
+                    <Vote className="w-3.5 h-3.5 text-[#233c30]" />
+                    <span>سؤال العدد</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsReaderSettingsOpen(true);
+                      setIsMoreMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] flex items-center gap-2 font-medium cursor-pointer"
+                  >
+                    <Sliders className="w-3.5 h-3.5 text-[#7a5b24]" />
+                    <span>المظهر وحجم الخط</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsRackOpen(true);
+                      setIsMoreMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] flex items-center gap-2 font-medium cursor-pointer"
+                  >
+                    <Library className="w-3.5 h-3.5 text-[#7a5b24]" />
+                    <span>رف الأعداد اليومية</span>
+                  </button>
+                  <div className="my-1 border-t border-[#e2d4b5]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      refreshMutation.mutate();
+                      setIsMoreMenuOpen(false);
+                    }}
+                    disabled={refreshMutation.isPending}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] flex items-center gap-2 font-medium cursor-pointer"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 text-[#554a32] ${refreshMutation.isPending ? "animate-spin" : ""}`} />
+                    <span>تحديث الأخبار الآن</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMuted(!isMuted);
+                      setIsMoreMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] flex items-center gap-2 font-medium cursor-pointer"
+                  >
+                    {isMuted ? <VolumeX className="w-3.5 h-3.5 text-[#554a32]" /> : <Volume2 className="w-3.5 h-3.5 text-[#554a32]" />}
+                    <span>{isMuted ? "تفعيل صوت التقليب" : "كتم صوت التقليب"}</span>
+                  </button>
+                  {!isNativeApk && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsApkModalOpen(true);
+                        setIsMoreMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 text-right hover:bg-[#e4f0e6] text-[#1e4620] flex items-center gap-2 font-bold cursor-pointer"
+                    >
+                      <Smartphone className="w-3.5 h-3.5 text-[#2d6630]" />
+                      <span>تحميل تطبيق أندرويد (APK)</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLegalModalOpen(true);
+                      setIsMoreMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] flex items-center gap-2 font-medium cursor-pointer"
+                  >
+                    <Scale className="w-3.5 h-3.5 text-[#7a5b24]" />
+                    <span>معلومات قانونية</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      setIsTopBarVisible(false);
+                    }}
+                    className="w-full px-3 py-2 text-right hover:bg-[#efe4cd] text-[#705536] flex items-center gap-2 font-medium cursor-pointer"
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    <span>وضع القراءة الكاملة (إخفاء الشريط)</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1738,16 +1766,12 @@ export default function Home() {
       </header>
       )}
 
-      {/* Daily Moroccan Utility Bar (Weather, Prayer Times, Currency, Stock & Breaking Ticker) */}
+      {/* Daily Moroccan Utility Bar (aligned cleanly with header) */}
       {isTopBarVisible && (
-        <div className="w-full max-w-5xl mx-auto mb-2 px-1 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="w-full max-w-5xl mx-auto mb-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
           <DailyUtilityBar
             breakingNews={allDailyArticles.slice(0, 8)}
             onSelectArticle={navigateToArticle}
-            onOpenGames={() => {
-              setDefaultGameTab("wordle");
-              setIsGamesOpen(true);
-            }}
           />
         </div>
       )}

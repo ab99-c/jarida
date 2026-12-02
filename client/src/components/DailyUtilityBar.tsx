@@ -112,28 +112,28 @@ export default function DailyUtilityBar({
   const currentBreaking = activeBreaking[tickerIndex] || activeBreaking[0];
 
   return (
-    <div className="w-full max-w-5xl mx-auto my-1 z-10 font-sans select-none" dir="rtl">
-      {/* Top Strip: Breaking News Marquee & Quick Utility Triggers */}
-      <div className="bg-[#f2e7d3]/95 border border-[#d6c49e] rounded-lg shadow-2xs px-2.5 py-1.5 flex items-center justify-between gap-2 flex-wrap text-xs">
-        {/* Calm Edition Desk Note (replaces breaking-news anxiety ticker) */}
-        <div className="flex items-center gap-2 flex-1 min-w-[260px] overflow-hidden">
-          <span className="flex items-center gap-1 bg-[#233c30] text-[#f4ebdc] px-2 py-0.5 rounded font-bold text-[11px] flex-shrink-0">
+    <div className="w-full font-sans select-none" dir="rtl">
+      {/* Top Strip: Calm Edition Desk Note & Quick Weather/Utility Drawer */}
+      <div className="bg-[#f5ecd9]/95 border border-[#d8c8a5] rounded-xl shadow-xs px-3 py-1.5 flex items-center justify-between gap-2 text-xs overflow-hidden">
+        {/* Calm Edition Desk Note (properly constrained with min-w-0 so it never clips!) */}
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <span className="flex items-center gap-1 bg-[#233c30] text-[#f4ebdc] px-2 py-0.5 rounded-full font-bold text-[10.5px] flex-shrink-0 whitespace-nowrap">
             <Bell className="w-3 h-3" />
             موجز العدد
           </span>
           <button
             type="button"
             onClick={() => onSelectArticle && onSelectArticle(currentBreaking.id)}
-            className="text-[#2b2013] hover:text-[#233c30] transition truncate text-right font-medium text-[11.5px] cursor-pointer flex-1"
+            className="text-[#2b2013] hover:text-[#233c30] transition truncate text-right font-medium text-[11.5px] cursor-pointer flex-1 min-w-0"
             title={currentBreaking.title}
           >
             {currentBreaking.title}
           </button>
         </div>
 
-        {/* Quick Weather & City Widget */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="flex items-center gap-1.5 bg-[#e8dac1]/80 px-2 py-0.5 rounded border border-[#cfbd97] text-[11px] text-[#42341d]">
+        {/* Quick Weather & Services Widget */}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="hidden xs:flex items-center gap-1 bg-[#eadcc3]/80 px-2 py-0.5 rounded-full border border-[#cfbd97] text-[11px] text-[#42341d]">
             <CloudSun className="w-3.5 h-3.5 text-[#b08732]" />
             <select
               value={selectedCity}
@@ -147,29 +147,17 @@ export default function DailyUtilityBar({
                 </option>
               ))}
             </select>
-            <span className="font-bold text-[#8c2a1e]">{currentCityData.temp}°C</span>
+            <span className="font-bold text-[#233c30]">{currentCityData.temp}°C</span>
           </div>
-
-          {/* Games Trigger */}
-          {onOpenGames && (
-            <button
-              type="button"
-              onClick={onOpenGames}
-              className="flex items-center gap-1 text-[10.5px] text-[#42341d] hover:text-black px-2 py-0.5 rounded bg-[#ebdcc4] hover:bg-[#dfcca9] transition border border-[#cfbd97] font-bold cursor-pointer"
-              title="ألعاب وتسلية الأفق (سودوكو، بازل، إكمال الأمثال)"
-            >
-              <span>🎮 الألعاب والتسلية</span>
-            </button>
-          )}
 
           {/* Toggle details drawer */}
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1 text-[10.5px] text-[#6b5336] hover:text-black px-2 py-0.5 rounded bg-[#e8dac1]/50 hover:bg-[#dfcca9] transition border border-[#cfbd97] font-bold cursor-pointer"
+            className="flex items-center gap-1 text-[10.5px] text-[#5c482e] hover:text-black px-2.5 py-0.5 rounded-full bg-[#eadcc3]/70 hover:bg-[#dfcca9] transition border border-[#cfbd97] font-bold cursor-pointer whitespace-nowrap"
             title={isExpanded ? "طي الخدمات اليومية" : "عرض مواقيت الصلاة وأسعار الصرف"}
           >
-            <span>{isExpanded ? "طي" : "الخدمات اليومية"}</span>
+            <span>{isExpanded ? "طي" : "الخدمات"}</span>
             {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
           </button>
         </div>
