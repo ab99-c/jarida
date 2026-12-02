@@ -115,16 +115,16 @@ export default function DailyUtilityBar({
     <div className="w-full max-w-5xl mx-auto my-1 z-10 font-sans select-none" dir="rtl">
       {/* Top Strip: Breaking News Marquee & Quick Utility Triggers */}
       <div className="bg-[#f2e7d3]/95 border border-[#d6c49e] rounded-lg shadow-2xs px-2.5 py-1.5 flex items-center justify-between gap-2 flex-wrap text-xs">
-        {/* Breaking News Segment */}
+        {/* Calm Edition Desk Note (replaces breaking-news anxiety ticker) */}
         <div className="flex items-center gap-2 flex-1 min-w-[260px] overflow-hidden">
-          <span className="flex items-center gap-1 bg-[#8c2a1e] text-white px-2 py-0.5 rounded font-bold text-[11px] flex-shrink-0 animate-pulse">
+          <span className="flex items-center gap-1 bg-[#233c30] text-[#f4ebdc] px-2 py-0.5 rounded font-bold text-[11px] flex-shrink-0">
             <Bell className="w-3 h-3" />
-            عاجل
+            موجز العدد
           </span>
           <button
             type="button"
             onClick={() => onSelectArticle && onSelectArticle(currentBreaking.id)}
-            className="text-[#2b2013] hover:text-[#8c2a1e] transition truncate text-right font-medium text-[11.5px] cursor-pointer flex-1"
+            className="text-[#2b2013] hover:text-[#233c30] transition truncate text-right font-medium text-[11.5px] cursor-pointer flex-1"
             title={currentBreaking.title}
           >
             {currentBreaking.title}

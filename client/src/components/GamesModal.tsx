@@ -13,13 +13,16 @@ import {
   Puzzle,
   PenTool,
   Check,
-  AlertCircle
+  AlertCircle,
+  Share2
 } from "lucide-react";
+import ArabicWordle from "./games/ArabicWordle";
+import { buildDailyShareCard, loadGamesState, type DailyGamesState } from "@/lib/gamesStorage";
 
 interface GamesModalProps {
   isOpen: boolean;
   onClose: () => void;
-  defaultTab?: "sudoku" | "puzzle" | "completion";
+  defaultTab?: "wordle" | "sudoku" | "puzzle" | "completion";
 }
 
 /* =========================================================
@@ -229,14 +232,29 @@ const PUZZLE_IMAGES = [
   },
 ];
 
-export default function GamesModal({ isOpen, onClose, defaultTab = "sudoku" }: GamesModalProps) {
-  const [activeTab, setActiveTab] = useState<"sudoku" | "puzzle" | "completion">(defaultTab);
+export default function GamesModal({ isOpen, onClose, defaultTab = "wordle" }: GamesModalProps) {
+  const [activeTab, setActiveTab] = useState<"wordle" | "sudoku" | "puzzle" | "completion">(defaultTab);
+  const [gamesState, setGamesState] = useState<DailyGamesState>(() => loadGamesState());
 
   useEffect(() => {
     if (isOpen) {
       setActiveTab(defaultTab);
+      setGamesState(loadGamesState());
     }
   }, [isOpen, defaultTab]);
+
+  const handleShareAll = async () => {
+    const text = buildDailyShareCard(gamesState);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "ألعاب جريدة الأفق اليومية", text });
+      } else {
+        await navigator.clipboard.writeText(text);
+      }
+    } catch {
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
+    }
+  };
 
   /* ----------------- SUDOKU STATE ----------------- */
   const [selectedDifficulty, setSelectedDifficulty] = useState<"easy" | "medium" | "hard">("easy");
@@ -441,66 +459,98 @@ export default function GamesModal({ isOpen, onClose, defaultTab = "sudoku" }: G
           <div className="flex items-center gap-2">
             <Gamepad2 className="w-5 h-5 text-[#dfcca9]" />
             <div>
-              <h3 className="font-bold text-sm sm:text-base font-serif flex items-center gap-2">
+              <h3 className="font-bold text-sm sm:text-base font-serif flex items-center gap-2 flex-wrap">
                 <span>ألعاب وتسلية الأفق</span>
                 <span className="text-[10px] bg-[#ecdcc5]/20 text-[#eddcc4] px-2 py-0.5 rounded font-sans">
-                  استراحة القارئ ☕
+                  استراحة القارئ
                 </span>
+                {gamesState.currentStreak > 0 && (
+                  <span className="text-[10px] bg-amber-600/35 border border-amber-400/50 text-amber-200 px-2 py-0.5 rounded font-sans flex items-center gap-1">
+                    <Flame className="w-3 h-3" />
+                    <span>سلسلة {gamesState.currentStreak} يوم</span>
+                  </span>
+                )}
               </h3>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-white transition cursor-pointer"
-            aria-label="إغلاق النافذة"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleShareAll}
+              className="px-2.5 py-1 rounded-lg bg-[#ecdcc5]/15 hover:bg-[#ecdcc5]/25 text-[#f4ebdc] text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+              title="شارك نتيجتك اليومية عبر واتساب"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">مشاركة</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-white transition cursor-pointer"
+              aria-label="إغلاق النافذة"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-[#ddcfb4] bg-[#efe5cf] text-xs sm:text-sm font-bold">
+        <div className="flex border-b border-[#ddcfb4] bg-[#efe5cf] text-xs sm:text-sm font-bold overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab("wordle")}
+            className={`flex-1 py-2.5 px-2.5 flex items-center justify-center gap-1.5 transition cursor-pointer border-b-2 whitespace-nowrap ${
+              activeTab === "wordle"
+                ? "border-[#235c3e] bg-[#faf6ee] text-[#1e4635] shadow-xs"
+                : "border-transparent text-[#6d5b3d] hover:bg-[#e6d9bf]"
+            }`}
+          >
+            <Sparkles className="w-4 h-4 text-[#235c3e]" />
+            <span>كلمة اليوم</span>
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab("sudoku")}
-            className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition cursor-pointer border-b-2 ${
+            className={`flex-1 py-2.5 px-2.5 flex items-center justify-center gap-1.5 transition cursor-pointer border-b-2 whitespace-nowrap ${
               activeTab === "sudoku"
                 ? "border-[#8c7348] bg-[#faf6ee] text-[#382b17] shadow-xs"
                 : "border-transparent text-[#6d5b3d] hover:bg-[#e6d9bf]"
             }`}
           >
             <Grid3X3 className="w-4 h-4 text-[#8c7348]" />
-            <span>سودوكو اليوم 🔢</span>
+            <span>سودوكو</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("completion")}
-            className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition cursor-pointer border-b-2 ${
+            className={`flex-1 py-2.5 px-2.5 flex items-center justify-center gap-1.5 transition cursor-pointer border-b-2 whitespace-nowrap ${
               activeTab === "completion"
                 ? "border-[#8c7348] bg-[#faf6ee] text-[#382b17] shadow-xs"
                 : "border-transparent text-[#6d5b3d] hover:bg-[#e6d9bf]"
             }`}
           >
             <PenTool className="w-4 h-4 text-[#2e6b5e]" />
-            <span>إكمال الأمثال والجمل ✍️</span>
+            <span>الأمثال</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("puzzle")}
-            className={`flex-1 py-2.5 px-3 flex items-center justify-center gap-2 transition cursor-pointer border-b-2 ${
+            className={`flex-1 py-2.5 px-2.5 flex items-center justify-center gap-1.5 transition cursor-pointer border-b-2 whitespace-nowrap ${
               activeTab === "puzzle"
                 ? "border-[#8c7348] bg-[#faf6ee] text-[#382b17] shadow-xs"
                 : "border-transparent text-[#6d5b3d] hover:bg-[#e6d9bf]"
             }`}
           >
             <Puzzle className="w-4 h-4 text-[#b38f39]" />
-            <span>بازل الصور 🧩</span>
+            <span>البازل</span>
           </button>
         </div>
 
         {/* Body Content */}
         <div className="p-4 sm:p-5 overflow-y-auto flex-1 font-sans">
+          {activeTab === "wordle" && (
+            <ArabicWordle onComplete={() => setGamesState(loadGamesState())} />
+          )}
           {/* =========================================
               TAB 1: SUDOKU
              ========================================= */}

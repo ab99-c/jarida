@@ -136,39 +136,31 @@ export default function ArchiveChest({
             >
               جميع الأعداد
             </button>
-            <button
-              type="button"
-              onClick={() => setSelectedMonth("2026-11")}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition flex-shrink-0 cursor-pointer ${
-                selectedMonth === "2026-11"
-                  ? "bg-[#d4af37] text-black shadow-sm"
-                  : "bg-[#2d1e12] text-[#d8c2a3] hover:bg-[#3d2a1b] border border-[#6b4c2b]"
-              }`}
-            >
-              نونبر 2026 (شهر 11)
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedMonth("2026-10")}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition flex-shrink-0 cursor-pointer ${
-                selectedMonth === "2026-10"
-                  ? "bg-[#d4af37] text-black shadow-sm"
-                  : "bg-[#2d1e12] text-[#d8c2a3] hover:bg-[#3d2a1b] border border-[#6b4c2b]"
-              }`}
-            >
-              أكتوبر 2026 (شهر 10)
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedMonth("2026-09")}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition flex-shrink-0 cursor-pointer ${
-                selectedMonth === "2026-09"
-                  ? "bg-[#d4af37] text-black shadow-sm"
-                  : "bg-[#2d1e12] text-[#d8c2a3] hover:bg-[#3d2a1b] border border-[#6b4c2b]"
-              }`}
-            >
-              شتنبر 2026 (شهر 9 - الانطلاق) 🌟
-            </button>
+            {Array.from(new Set(editions.map((e) => e.key.slice(0, 7))))
+              .sort((a, b) => b.localeCompare(a))
+              .map((monthKey) => {
+                const [year, month] = monthKey.split("-").map(Number);
+                const label =
+                  year && month
+                    ? new Intl.DateTimeFormat("ar-MA", { month: "long", year: "numeric" }).format(
+                        new Date(year, month - 1, 1)
+                      )
+                    : monthKey;
+                return (
+                  <button
+                    key={monthKey}
+                    type="button"
+                    onClick={() => setSelectedMonth(monthKey)}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition flex-shrink-0 cursor-pointer ${
+                      selectedMonth === monthKey
+                        ? "bg-[#d4af37] text-black shadow-sm"
+                        : "bg-[#2d1e12] text-[#d8c2a3] hover:bg-[#3d2a1b] border border-[#6b4c2b]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
           </div>
         </div>
 
