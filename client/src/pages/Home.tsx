@@ -600,37 +600,6 @@ function ArticleInteractions({
         </div>
       </div>
 
-      {/* Reader Sentiment Reactions Row */}
-      <div className="flex items-center gap-1.5 pt-1 overflow-x-auto no-scrollbar">
-        <span className="text-[10px] text-[#806f52] font-serif font-bold whitespace-nowrap pl-1">انطباعات القراء:</span>
-        {[
-          { key: "important", emoji: "👏", label: "مهم" },
-          { key: "inspiring", emoji: "💡", label: "ملهم" },
-          { key: "surprising", emoji: "😮", label: "مفاجئ" },
-          { key: "discuss", emoji: "🤔", label: "للنقاش" },
-        ].map((item) => {
-          const isSelected = userReaction === item.key;
-          const count = reactionCounts[item.key] || 0;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => handleToggleReaction(item.key)}
-              title={`تفاعل بـ "${item.label}"`}
-              className={`px-2 py-0.5 rounded-full text-[11px] flex items-center gap-1 transition active:scale-95 cursor-pointer border ${
-                isSelected
-                  ? "bg-[#ecd9b5] text-[#2c1e0e] border-[#9c783e] font-bold ring-1 ring-[#9c783e]/50 shadow-xs"
-                  : "bg-[#f8f1e3]/80 text-[#54452e] hover:bg-[#ede0ca] border-[#d9cbb0]"
-              }`}
-            >
-              <span>{item.emoji}</span>
-              <span className="text-[10px]">{item.label}</span>
-              <span className="text-[9px] opacity-75 font-mono">({count})</span>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Dedicated Clean Comments Modal */}
       {isModalOpen && (
         <div

@@ -1893,6 +1893,23 @@ body {
 .theme-dark .np-lead-body {
   color: #cfbd9f !important;
 }
+.theme-dark .np-mast h1,
+.theme-dark .np-mast-title,
+.theme-dark .np-mast-brand,
+.theme-dark .np-mast {
+  color: #f4ebdc !important;
+  border-color: #4a3a28 !important;
+}
+.theme-dark .np-mast-date,
+.theme-dark .np-mast-meta {
+  color: #cbb898 !important;
+}
+/* Soft 3D realistic paper peel corner shadow (inspired by Blender 3D page turn) */
+.jarida-corner-peel,
+.np-corner-peel {
+  box-shadow: -4px -4px 12px rgba(0, 0, 0, 0.28);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
 
 /* Font Size Scales */
 .font-size-large .jarida-article-headline,
