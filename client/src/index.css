@@ -1427,6 +1427,54 @@ body {
   }
 }
 
+/* Senior-Friendly High-Contrast Light Newspaper Theme & Readable Sizes */
+.theme-light .fb-wrapper,
+.theme-light {
+  background-color: #ece4d4 !important;
+}
+.theme-light .jarida-paper-page,
+.theme-light .fb-face,
+.theme-light .jarida-spread {
+  background-color: #fdfaf3 !important;
+  color: #141414 !important;
+}
+.theme-light .np-headline-main,
+.theme-light .np-article-title,
+.theme-light .np-mast h1 {
+  color: #121212 !important;
+}
+.theme-light .np-article-text,
+.theme-light .np-sub-headline,
+.theme-light .np-lead-body {
+  color: #242424 !important;
+}
+.font-size-large .jarida-article-headline {
+  font-size: 1.52rem !important;
+  line-height: 1.45 !important;
+}
+.font-size-large .jarida-article-summary,
+.font-size-large .jarida-article-body,
+.font-size-large .np-article-text {
+  font-size: 1.12rem !important;
+  line-height: 1.9 !important;
+}
+.font-size-xlarge .jarida-article-headline {
+  font-size: 1.75rem !important;
+  line-height: 1.45 !important;
+}
+.font-size-xlarge .jarida-article-summary,
+.font-size-xlarge .jarida-article-body,
+.font-size-xlarge .np-article-text {
+  font-size: 1.28rem !important;
+  line-height: 2.0 !important;
+}
+.jarida-single-page-mode .fb-controls button {
+  min-height: 44px !important;
+  padding: 8px 18px !important;
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

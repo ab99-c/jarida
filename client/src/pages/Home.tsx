@@ -1507,6 +1507,23 @@ export default function Home() {
 
           {/* Primary Clean Controls */}
           <div className="flex items-center gap-1.5 flex-shrink-0">
+            {/* One-tap Font Size control (أ+ / أ-) for senior & comfortable reading */}
+            <button
+              type="button"
+              onClick={() => {
+                const order: Array<"normal" | "large" | "xlarge"> = ["normal", "large", "xlarge"];
+                const nextSize = order[(order.indexOf(readerSettings.fontSize) + 1) % order.length];
+                const updated = { ...readerSettings, fontSize: nextSize };
+                setReaderSettings(updated);
+                saveReaderSettings(updated);
+              }}
+              className="jarida-focusable flex items-center justify-center text-xs text-[#1f1912] hover:text-black transition cursor-pointer px-2.5 py-1 rounded-full bg-[#f3ead6] hover:bg-[#e5d6b6] border border-[#c9b489] font-black"
+              title="تكبير أو تصغير حجم الخط بضغطة واحدة"
+              aria-label="تغيير حجم الخط"
+            >
+              <span>{readerSettings.fontSize === "xlarge" ? "أ-" : "أ+"}</span>
+            </button>
+
             {/* Voice Assistant (Gemini Live) */}
             <VoiceReader
               articleTitle={currentArticleTitle}

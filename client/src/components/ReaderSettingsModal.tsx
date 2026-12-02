@@ -17,11 +17,11 @@ interface ReaderSettingsModalProps {
   onUpdateSettings: (newSettings: ReaderSettings) => void;
 }
 
-const STORAGE_KEY = "jarida_reader_custom_settings_v1";
+const STORAGE_KEY = "jarida_reader_custom_settings_v2";
 
 export const DEFAULT_SETTINGS: ReaderSettings = {
-  theme: "sepia",
-  fontSize: "normal",
+  theme: "light",
+  fontSize: "large",
   lineHeight: "relaxed",
 };
 
