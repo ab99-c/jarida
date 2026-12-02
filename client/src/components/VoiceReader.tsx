@@ -7,20 +7,25 @@ interface VoiceReaderProps {
   articleTitle?: string;
   articleContent?: string;
   className?: string;
+  variant?: "compact" | "article-cta";
 }
 
 type VoiceStatus = "idle" | "connecting" | "listening" | "speaking" | "error";
+
+const SESSION_LIMIT_SECONDS = 180; // 3-minute focused debate cap to control live API cost
 
 export default function VoiceReader({
   articleTitle,
   articleContent,
   className = "",
+  variant = "compact",
 }: VoiceReaderProps) {
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMicMuted, setIsMicMuted] = useState(false);
   const [dialect, setDialect] = useState<"darija" | "msa">("darija");
+  const [remainingSeconds, setRemainingSeconds] = useState(SESSION_LIMIT_SECONDS);
 
   const statusRef = useRef<VoiceStatus>("idle");
   statusRef.current = status;
@@ -124,6 +129,22 @@ export default function VoiceReader({
       cleanup();
     };
   }, [cleanup]);
+
+  // 3-minute cost-safe countdown timer while session is live
+  useEffect(() => {
+    if (!isModalOpen || (status !== "speaking" && status !== "listening")) return;
+    const interval = window.setInterval(() => {
+      setRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          setErrorMessage("انتهت مدة جلسة النقاش (3 دقائق). يمكنك بدء جلسة جديدة حول الخبر في أي وقت.");
+          cleanup("error");
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [isModalOpen, status, cleanup]);
 
   // Convert Base64 24kHz PCM to AudioBuffer and schedule smooth sequential playback
   const playAudioChunk = useCallback(
@@ -255,11 +276,13 @@ export default function VoiceReader({
           ? "تحدث بالدارجة المغربية الإعلامية الراقية والواضحة (دون إسفاف أو كلمات سوقية)."
           : "تحدث باللغة العربية الفصحى الصحفية السلسة والهادئة.";
 
-      const promptInstruction = `أنت المذيع والمحلل الصوتي لجريدة الأفق (Jarida Live). ${dialectRule}
-قواعد صارمة:
-1. التزم تماماً بموضوع الخبر الحالي؛ وإذا سألك القارئ عن معلومة غير موجودة في النص، أخبره بوضوح أن الخبر لا يذكرها.
-2. إذا سمعت ضجيجاً في الخلفية أو كلاماً غير واضح، لا تخمّن، بل اطلب بلباقة إعادة السؤال.
-3. إذا خرج القارئ عن موضوع الخبر أو تحدث بأسلوب مسيء، أعده بهدوء ولباقة إلى صلب الخبر دون انفعال.
+      const promptInstruction = `أنت المحاور والمذيع الصوتي الذكي لجريدة الأفق (Jarida Live). ${dialectRule}
+دورك هو فتح **نقاش صحفي هادئ وممتع** مع القارئ حول هذا الخبر:
+1. اشرح الخبر ببساطة وأجب عن أسئلة القارئ ("علاش؟"، "شنو التأثير؟") واعرض وجهات النظر المختلفة بموضوعية وهدوء دون انحياز.
+2. التزم تماماً بموضوع الخبر الحالي؛ وإذا سألك القارئ عن معلومة غير موجودة في النص، أخبره بوضوح أن الخبر لا يذكرها.
+3. إذا سمعت ضجيجاً في الخلفية أو كلاماً غير واضح، لا تخمّن، بل اطلب بلباقة إعادة السؤال.
+4. إذا خرج القارئ عن موضوع الخبر أو تحدث بأسلوب مسيء، أعده بهدوء ولباقة إلى صلب الخبر دون انفعال.
+5. اجعل إجاباتك مختصرة وحيوية (2 إلى 4 جمل في كل رد) لتشجيع الحوار المتبادل.
 
 العنوان: ${articleTitle || "بدون عنوان"}
 المحتوى: ${(articleContent || "مقال من جريدة الأفق الرقمية").slice(0, 3500)}`;
@@ -419,6 +442,7 @@ export default function VoiceReader({
     }
 
     await ensureOutputAudioContext();
+    setRemainingSeconds(SESSION_LIMIT_SECONDS);
     setIsModalOpen(true);
     startVoiceSession();
   };
@@ -428,20 +452,45 @@ export default function VoiceReader({
     setIsModalOpen(false);
   };
 
+  const formattedTimer = `${String(Math.floor(remainingSeconds / 60)).padStart(2, "0")}:${String(
+    remainingSeconds % 60
+  ).padStart(2, "0")}`;
+
   return (
     <>
-      <div className={`relative inline-flex items-center gap-1 ${className}`} dir="rtl">
+      <div className={`relative inline-flex items-center gap-1 ${variant === "article-cta" ? "w-full" : ""} ${className}`} dir="rtl">
         {/* Trigger Button: Strictly requires explicit user click to open */}
-        <button
-          type="button"
-          onClick={handleOpenModal}
-          className="jarida-focusable flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full transition-all duration-200 cursor-pointer font-sans shadow-xs bg-[#f5e6cc] text-[#554a32] hover:bg-[#ebd8b7] hover:text-black border border-[#d3c49b]"
-          title="محادثة صوتية حية ومباشرة مع مذيع الأفق الذكي حول المقال"
-          aria-label="ناقش الخبر صوتياً"
-        >
-          <Mic className="w-3.5 h-3.5 text-[#6b5435]" />
-          <span className="font-medium">🎙️ ناقش الخبر صوتياً</span>
-        </button>
+        {variant === "article-cta" ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenModal();
+            }}
+            className="jarida-focusable w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl transition-all duration-200 cursor-pointer font-sans shadow-xs bg-[#233c30] hover:bg-[#1a2e25] text-[#f6efe2] border border-[#3a5c4b]"
+            title="ناقش هذا الخبر بالصوت مع المحاور الذكي"
+            aria-label="ناقش هذا الخبر بالصوت"
+          >
+            <span className="flex items-center gap-2 text-xs sm:text-sm font-bold">
+              <Mic className="w-4 h-4 text-[#e0c07a]" />
+              <span>عندك رأي؟ ناقش هذا الخبر بالصوت</span>
+            </span>
+            <span className="text-[10px] bg-[#e0c07a]/20 text-[#f3dfb0] px-2 py-0.5 rounded-full font-bold">
+              نقاش هادئ • 3 د
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleOpenModal}
+            className="jarida-focusable flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full transition-all duration-200 cursor-pointer font-sans shadow-xs bg-[#233c30] text-[#f4ebdc] hover:bg-[#1a2e25] border border-[#3a5c4b]"
+            title="محادثة صوتية حية ومباشرة مع مذيع الأفق الذكي حول المقال"
+            aria-label="ناقش الخبر صوتياً"
+          >
+            <Mic className="w-3.5 h-3.5 text-[#e0c07a]" />
+            <span className="font-bold">ناقش صوتياً</span>
+          </button>
+        )}
       </div>
 
       {/* Dedicated Interactive Voice Modal */}
@@ -473,7 +522,12 @@ export default function VoiceReader({
                 <Radio className="w-5 h-5 animate-pulse" />
               </div>
               <div>
-                <h3 className="font-bold text-base font-serif text-[#fbf6ec]">المذيع الصوتي لجريدة الأفق</h3>
+                <h3 className="font-bold text-base font-serif text-[#fbf6ec] flex items-center gap-2">
+                  <span>المذيع الصوتي لجريدة الأفق</span>
+                  <span className="text-[10px] font-mono bg-[#3d2716] text-[#e0c07a] px-2 py-0.5 rounded-full border border-[#7a5932]/60">
+                    {formattedTimer}
+                  </span>
+                </h3>
                 <p className="text-[11px] text-[#bda482]">نقاش صوتي حي بالذكاء الاصطناعي (Gemini Live)</p>
               </div>
             </div>

@@ -814,22 +814,6 @@ function NewspaperSheetContent({
             {lead?.summary}
           </p>
 
-          {/* 30-Second TL;DR takeaway box for busy readers */}
-          {lead?.summary && (
-            <div className="np-tldr-box my-2.5 p-2.5 bg-[#f8f2e6] border-r-4 border-r-[#8c7348] border border-[#e2d5b6] rounded-sm text-xs font-sans shadow-2xs">
-              <div className="flex items-center gap-1 font-bold text-[#4a3a1f] mb-1">
-                <Sparkles className="w-3.5 h-3.5 text-[#b38f39]" />
-                <span>خلاصة سريعة في 30 ثانية ⚡</span>
-              </div>
-              <ul className="list-disc list-inside space-y-0.5 text-[#3b3221] text-[11px] leading-relaxed">
-                <li>{lead.summary.split(".")[0] || lead.summary}</li>
-                {lead.summary.split(".")[1] && lead.summary.split(".")[1].trim().length > 5 && (
-                  <li>{lead.summary.split(".")[1].trim()}</li>
-                )}
-              </ul>
-            </div>
-          )}
-
           {lead?.imageUrl && (
             <div className="np-media">
               <img
@@ -843,6 +827,15 @@ function NewspaperSheetContent({
             <p className="np-lead-body jarida-article-body">
               {lead.content}
             </p>
+          )}
+          {lead && (
+            <div className="my-3">
+              <VoiceReader
+                articleTitle={lead.title}
+                articleContent={lead.summary || lead.content}
+                variant="article-cta"
+              />
+            </div>
           )}
         </div>
 
@@ -1580,7 +1573,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setIsBookmarksOpen(true)}
-              className="jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs text-[#2b2013] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#efe5ce] hover:bg-[#e4d6b6] border border-[#cfbd97] font-bold shadow-2xs"
+              className="jarida-focusable hidden sm:flex items-center gap-1 text-[11px] sm:text-xs text-[#2b2013] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#efe5ce] hover:bg-[#e4d6b6] border border-[#cfbd97] font-bold shadow-2xs"
               title="المقالات المحفوظة للقراءة بدون إنترنت"
             >
               <Bookmark className={`w-3.5 h-3.5 text-[#8f6d33] ${savedBookmarksCount > 0 ? "fill-[#8f6d33]" : ""}`} />
@@ -1596,11 +1589,11 @@ export default function Home() {
             <button
               type="button"
               onClick={() => setIsPollOpen(true)}
-              className="jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs text-[#1e4620] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#e8f2e9] hover:bg-[#d8e7da] border border-[#b4d6b8] font-bold shadow-2xs"
-              title="استطلاع رأي القراء اليومي"
+              className="jarida-focusable hidden sm:flex items-center gap-1 text-[11px] sm:text-xs text-[#1e4620] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#e8f2e9] hover:bg-[#d8e7da] border border-[#b4d6b8] font-bold shadow-2xs"
+              title="سؤال العدد اليومي"
             >
               <Vote className="w-3.5 h-3.5 text-[#2d6630]" />
-              <span className="hidden sm:inline">استطلاع 📊</span>
+              <span className="hidden sm:inline">سؤال العدد</span>
             </button>
 
             {/* Games & Leisure (ألعاب وتسلية الأفق) */}
