@@ -997,7 +997,7 @@ export default function Home() {
   const [isPollOpen, setIsPollOpen] = useState(false);
   const [isReaderSettingsOpen, setIsReaderSettingsOpen] = useState(false);
   const [isGamesOpen, setIsGamesOpen] = useState(false);
-  const [defaultGameTab, setDefaultGameTab] = useState<"sudoku" | "puzzle" | "completion">("sudoku");
+  const [defaultGameTab, setDefaultGameTab] = useState<"wordle" | "sudoku" | "puzzle" | "completion">("wordle");
   const [readerSettings, setReaderSettings] = useState<ReaderSettings>(() => getSavedReaderSettings());
   const [savedBookmarksCount, setSavedBookmarksCount] = useState(() => getSavedBookmarks().length);
 
@@ -1133,8 +1133,8 @@ export default function Home() {
     setIsSpeakingAudio(true);
   }, [isSpeakingAudio, displayArticles]);
 
-  // رف الجرائد: كل يوم = عدد (جورنال يومي) كيتحط فـ جيب من جيوب الرف
-  const [isRackOpen, setIsRackOpen] = useState(true);
+  // رف الجرائد: يبدأ مغلقاً باش القارئ يدخل نيشان للصفحة الأولى ديال عدد اليوم (خصوصاً فالهاتف)
+  const [isRackOpen, setIsRackOpen] = useState(false);
   const [isChestOpen, setIsChestOpen] = useState(false);
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
@@ -1531,11 +1531,11 @@ export default function Home() {
       {isTopBarVisible && (
         <header className="jarida-unified-navbar z-20 w-full max-w-5xl mx-auto px-2.5 py-1.5 bg-[#fbf6ec]/95 backdrop-blur-md rounded-xl shadow-xs border border-[#d8c8a5] flex flex-col gap-1.5 mb-1 flex-shrink-0 animate-in fade-in slide-in-from-top-3 duration-200">
         {/* Row 1: Brand & Key Interactive Controls */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar">
           {/* Logo / Brand Title */}
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            <span className="font-serif font-black text-sm text-[#241a0d] flex items-center gap-1">
-              🗞️ جريدة الأفق
+            <span className="font-serif font-black text-sm text-[#233c30] flex items-center gap-1 whitespace-nowrap">
+              جريدة الأفق
             </span>
             <span className="hidden sm:inline-block text-[10px] bg-[#ebdcc4] text-[#6d553b] px-1.5 py-0.5 rounded font-sans">
               العدد اليومي
@@ -1543,7 +1543,7 @@ export default function Home() {
           </div>
 
           {/* Controls */}
-          <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end">
+          <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap sm:flex-wrap justify-end flex-shrink-0">
             {/* Audio Briefing */}
             <button
               type="button"
@@ -1607,7 +1607,7 @@ export default function Home() {
             <button
               type="button"
               onClick={() => {
-                setDefaultGameTab("sudoku");
+                setDefaultGameTab("wordle");
                 setIsGamesOpen(true);
               }}
               className="jarida-focusable flex items-center gap-1 text-[11px] sm:text-xs text-[#2b2013] hover:text-black transition cursor-pointer px-2 py-1 rounded bg-[#efe5ce] hover:bg-[#e4d6b6] border border-[#cfbd97] font-bold shadow-2xs"
@@ -1752,7 +1752,7 @@ export default function Home() {
             breakingNews={allDailyArticles.slice(0, 8)}
             onSelectArticle={navigateToArticle}
             onOpenGames={() => {
-              setDefaultGameTab("sudoku");
+              setDefaultGameTab("wordle");
               setIsGamesOpen(true);
             }}
           />

@@ -1358,6 +1358,83 @@ body {
   font-weight: 700;
 }
 
+/* Mobile-First Flagship Newspaper Fit (9:16 Phone Screen — Edge-to-Edge & High Visual Appeal) */
+@media (max-width: 640px) {
+  .fb-wrapper {
+    padding: 4px 4px env(safe-area-inset-bottom, 6px) !important;
+    min-height: 100dvh !important;
+    gap: 4px;
+  }
+
+  .jarida-unified-navbar {
+    border-radius: 10px !important;
+    padding: 6px 8px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .jarida-single-page-mode .fb-book {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: calc(100dvh - 108px) !important;
+    padding: 6px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 32px rgba(20, 14, 8, 0.22);
+  }
+
+  .jarida-single-page-mode .jarida-spread {
+    padding: 2px !important;
+  }
+
+  .jarida-single-page-mode .jarida-paper-page {
+    padding: 14px 12px 18px !important;
+    border-radius: 10px;
+  }
+
+  .jarida-single-page-mode .fb-book > .np-mast h1 {
+    font-size: 1.9rem !important;
+    letter-spacing: -0.01em;
+    color: #233c30;
+  }
+
+  .jarida-single-page-mode .jarida-article-headline {
+    font-size: 1.38rem !important;
+    line-height: 1.42 !important;
+    font-weight: 900 !important;
+  }
+
+  .jarida-single-page-mode .jarida-article-image {
+    width: 100% !important;
+    max-height: 28dvh !important;
+    object-fit: cover !important;
+    border-radius: 10px !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  }
+
+  .jarida-single-page-mode .jarida-article-summary {
+    font-size: 1rem !important;
+    line-height: 1.8 !important;
+  }
+
+  .jarida-single-page-mode .fb-controls {
+    margin-top: 6px !important;
+    padding: 6px 4px !important;
+  }
+
+  .jarida-single-page-mode .fb-controls button {
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .jarida-single-page-mode .fb-controls > span {
   max-width: 54%;
   font-size: 0.78rem;
