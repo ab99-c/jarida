@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateSimilarity, sanitizeBriefSummary } from "./rss.js";
+import { calculateSimilarity, resolveRssImage, sanitizeBriefSummary } from "./rss.js";
 
 describe("RSS Ingestion & Deduplication Service", () => {
   it("detects identical or highly similar news titles", () => {
@@ -21,5 +21,21 @@ describe("RSS Ingestion & Deduplication Service", () => {
     expect(result).not.toContain("<p>");
     expect(result).not.toContain("&amp;");
     expect(result.length).toBeLessThanOrEqual(125);
+  });
+
+  it("resolves RSS images across media:thumbnail, inline HTML img, og:image, and category fallback", () => {
+    expect(
+      resolveRssImage({ mediaThumbnail: { $: { url: "https://cdn.example.com/thumb.jpg" } } }, "دولي")
+    ).toBe("https://cdn.example.com/thumb.jpg");
+
+    expect(
+      resolveRssImage({ contentEncoded: '<p>نص <img src="https://cdn.example.com/inline.jpg" /></p>' }, "مغرب")
+    ).toBe("https://cdn.example.com/inline.jpg");
+
+    expect(resolveRssImage({}, "اقتصاد", "https://cdn.example.com/og.jpg")).toBe(
+      "https://cdn.example.com/og.jpg"
+    );
+
+    expect(resolveRssImage({}, "رياضة")).toContain("https://");
   });
 });

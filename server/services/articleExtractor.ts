@@ -1,7 +1,12 @@
+export interface ExtractedArticleMetadata {
+  fullText: string | null;
+  ogImage: string | null;
+}
+
 /**
- * Extracts clean full text content from an article web page URL.
+ * Extracts clean full text and OpenGraph/Twitter image URL from an article web page in a single fetch.
  */
-export async function extractArticleText(url: string): Promise<string | null> {
+export async function extractArticleMetadata(url: string): Promise<ExtractedArticleMetadata> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 6000);
@@ -17,8 +22,14 @@ export async function extractArticleText(url: string): Promise<string | null> {
     });
     clearTimeout(timeout);
 
-    if (!response.ok) return null;
+    if (!response.ok) return { fullText: null, ogImage: null };
     const html = await response.text();
+
+    // Extract og:image or twitter:image before stripping tags
+    const ogMatch =
+      html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["'](https?:\/\/[^"']+)["']/i) ||
+      html.match(/<meta[^>]+content=["'](https?:\/\/[^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+    const ogImage = ogMatch ? ogMatch[1].trim() : null;
 
     // Strip scripts, styles, comments, SVG, and noscript
     const cleaned = html
@@ -56,11 +67,20 @@ export async function extractArticleText(url: string): Promise<string | null> {
     }
 
     const fullText = paragraphs.join("\n\n").trim();
-    if (fullText.length < 100) return null;
-
-    return fullText;
+    return {
+      fullText: fullText.length >= 100 ? fullText : null,
+      ogImage,
+    };
   } catch (error: any) {
     console.warn(`[ArticleExtractor] Failed to extract from ${url}:`, error.message);
-    return null;
+    return { fullText: null, ogImage: null };
   }
+}
+
+/**
+ * Extracts clean full text content from an article web page URL.
+ */
+export async function extractArticleText(url: string): Promise<string | null> {
+  const { fullText } = await extractArticleMetadata(url);
+  return fullText;
 }

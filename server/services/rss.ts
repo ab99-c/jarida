@@ -2,12 +2,17 @@ import Parser from "rss-parser";
 import { getDb } from "../db.js";
 import { articles } from "../../drizzle/schema.js";
 import { desc, eq } from "drizzle-orm";
-import { extractArticleText } from "./articleExtractor.js";
+import { extractArticleMetadata } from "./articleExtractor.js";
 import { summarizeArticle } from "./gemini.js";
 
 const parser = new Parser({
   customFields: {
-    item: [["media:content", "media"], ["enclosure", "enclosure"]],
+    item: [
+      ["media:content", "media"],
+      ["media:thumbnail", "mediaThumbnail"],
+      ["content:encoded", "contentEncoded"],
+      ["enclosure", "enclosure"],
+    ],
   },
 });
 
@@ -22,9 +27,44 @@ async function fetchFeed(url: string) {
 
 export const RSS_FEEDS = [
   { name: "الجزيرة نت", url: "https://www.aljazeera.net/rss", category: "دولي" },
+  { name: "بي بي سي عربي", url: "https://feeds.bbci.co.uk/arabic/rss.xml", category: "دولي" },
   { name: "هسبريس", url: "https://www.hespress.com/feed", category: "مغرب" },
+  { name: "هسبريس اقتصاد", url: "https://www.hespress.com/economie/feed", category: "اقتصاد" },
+  { name: "هسبريس رياضة", url: "https://www.hespress.com/sport/feed", category: "رياضة" },
   { name: "مغرب 24", url: "https://www.maroc24.com/rss.xml", category: "مغرب" },
 ];
+
+const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
+  دولي: "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=700&q=80",
+  مغرب: "https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=700&q=80",
+  اقتصاد: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=700&q=80",
+  رياضة: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=700&q=80",
+};
+
+/**
+ * 4-tier image resolver: enclosure -> media:content/thumbnail -> inline <img> -> og:image -> category fallback.
+ */
+export function resolveRssImage(item: any, category: string, ogImage?: string | null): string {
+  if (item?.enclosure?.url && /^https?:\/\//i.test(item.enclosure.url)) {
+    return item.enclosure.url;
+  }
+  const mediaUrl = item?.media?.$?.url || item?.mediaThumbnail?.$?.url;
+  if (mediaUrl && /^https?:\/\//i.test(mediaUrl)) {
+    return mediaUrl;
+  }
+  const htmlBody = String(item?.contentEncoded || item?.content || "");
+  const imgMatch = htmlBody.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
+  if (imgMatch && imgMatch[1]) {
+    return imgMatch[1];
+  }
+  if (ogImage && /^https?:\/\//i.test(ogImage)) {
+    return ogImage;
+  }
+  return (
+    CATEGORY_FALLBACK_IMAGES[category] ||
+    "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=700&q=80"
+  );
+}
 
 function normalizeText(text: string): string {
   return text
@@ -101,15 +141,25 @@ export async function fetchAndStoreRSS() {
   const seenUrls = new Set(recentArticles.map((a) => a.url));
   const existingTitles = recentArticles.map((a) => a.title);
 
-  for (const feedInfo of RSS_FEEDS) {
-    try {
+  const feedResults = await Promise.allSettled(
+    RSS_FEEDS.map(async (feedInfo) => {
       console.log(`[RSS] Fetching feed: ${feedInfo.name} (${feedInfo.url})`);
       const feed = await Promise.race([
         fetchFeed(feedInfo.url),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error("RSS request timeout")), 6500)),
       ]);
+      return { feedInfo, items: feed.items || [] };
+    })
+  );
 
-      for (const item of feed.items || []) {
+  for (const result of feedResults) {
+    if (result.status !== "fulfilled") {
+      console.error("[RSS] Feed fetch failed:", result.reason?.message || result.reason);
+      continue;
+    }
+    const { feedInfo, items } = result.value;
+    try {
+      for (const item of items) {
         if (!item.link || !item.title) continue;
 
         const title = item.title.trim();
@@ -132,6 +182,7 @@ export async function fetchAndStoreRSS() {
         }
 
         let summary = (item.contentSnippet || item.summary || item.content || "").replace(/<[^>]+>/g, " ").trim();
+        let extractedOgImage: string | null = null;
 
         // Check duplicate title-as-summary or deficient summary (< 40 chars or equals title)
         const isDeficient =
@@ -141,8 +192,9 @@ export async function fetchAndStoreRSS() {
           summary.replace(title, "").trim().length < 20;
 
         if (isDeficient) {
-          console.log(`[RSS] Deficient summary for "${title}". Scraping full article from source...`);
-          const fullText = await extractArticleText(url);
+          console.log(`[RSS] Deficient summary for "${title}". Extracting metadata from source...`);
+          const { fullText, ogImage } = await extractArticleMetadata(url);
+          extractedOgImage = ogImage;
           if (!fullText || fullText.length < 100) {
             console.log(`[RSS] Skipping article "${title}" - insufficient content extracted (< 100 chars).`);
             continue;
@@ -164,14 +216,7 @@ export async function fetchAndStoreRSS() {
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
         if (publishedAt < sevenDaysAgo) continue;
 
-        let imageUrl: string | null = null;
-        if (item.enclosure && item.enclosure.url) {
-          imageUrl = item.enclosure.url;
-        } else if (item.media && (item.media as any).$ && (item.media as any).$.url) {
-          imageUrl = (item.media as any).$.url;
-        } else {
-          imageUrl = "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=600&q=80";
-        }
+        const imageUrl = resolveRssImage(item, feedInfo.category, extractedOgImage);
 
         try {
           const briefSummary = sanitizeBriefSummary(summary, 420);
@@ -196,7 +241,7 @@ export async function fetchAndStoreRSS() {
         }
       }
     } catch (error: any) {
-      console.error(`[RSS] Failed to fetch feed ${feedInfo.name}:`, error.message);
+      console.error(`[RSS] Failed processing feed ${feedInfo.name}:`, error.message);
     }
   }
 
@@ -233,10 +278,7 @@ export async function fetchLatestRSS() {
             item.contentSnippet || item.summary || item.content || item.title,
             420
           );
-          const imageUrl =
-            item.enclosure?.url ||
-            (item.media as any)?.$?.url ||
-            "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=600&q=80";
+          const imageUrl = resolveRssImage(item, feedInfo.category);
           latest.push({
             id: url,
             title: item.title.trim(),
