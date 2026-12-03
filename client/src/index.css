@@ -1990,3 +1990,165 @@ body {
 .line-height-relaxed .np-article-text {
   line-height: 1.85 !important;
 }
+
+/* =========================================================================
+   AL-UFUQ HERITAGE LUXURY BROADSHEET DESIGN SYSTEM (2026)
+   Forest Emerald (#1B3B2B) + Antique Gold (#B88A3B) + Warm Ivory (#FAF6EE)
+   ========================================================================= */
+:root {
+  --jarida-emerald: #1b3b2b;
+  --jarida-emerald-deep: #132a1f;
+  --jarida-antique-gold: #b88a3b;
+  --jarida-gold-soft: #e6d4ad;
+  --jarida-ivory: #faf6ee;
+  --jarida-ivory-outer: #ece3d2;
+  --jarida-ink: #171512;
+  --jarida-ink-soft: #3a342c;
+}
+
+/* Warm parchment desk backdrop for light & sepia modes */
+.theme-light.fb-wrapper,
+.theme-sepia.fb-wrapper {
+  background: radial-gradient(circle at top center, #f4ecdc 0%, #e4d8c3 100%) !important;
+}
+
+/* Crisp elevated broadsheet container */
+.theme-light .fb-book,
+.theme-sepia .fb-book {
+  background: #fdfaf3 !important;
+  border: 1px solid #d9cbb0 !important;
+  box-shadow: 0 20px 50px rgba(27, 59, 43, 0.14), 0 4px 14px rgba(0, 0, 0, 0.06) !important;
+  border-radius: 16px !important;
+}
+
+/* Heritage Masthead with double emerald & gold rule */
+.np-sheet-mast,
+.np-mast {
+  border-top: 3px solid var(--jarida-emerald) !important;
+  border-bottom: 2px double var(--jarida-antique-gold) !important;
+  padding: 10px 6px 10px !important;
+  margin-bottom: 14px !important;
+  background: linear-gradient(180deg, rgba(184, 138, 59, 0.06) 0%, transparent 100%);
+}
+
+.theme-light .np-sheet-mast h1,
+.theme-light .np-mast h1,
+.theme-sepia .np-sheet-mast h1,
+.theme-sepia .np-mast h1 {
+  color: var(--jarida-emerald) !important;
+  font-family: "Amiri", serif !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.01em;
+}
+
+/* Replace harsh template blue with refined Forest Emerald + Gold accent */
+.np-section-banner,
+.np-section-bar {
+  background: linear-gradient(90deg, var(--jarida-emerald-deep) 0%, var(--jarida-emerald) 100%) !important;
+  color: #f8f2e4 !important;
+  border-right: 4px solid var(--jarida-antique-gold) !important;
+  border-radius: 8px !important;
+  padding: 7px 14px !important;
+  font-family: "Tajawal", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 12px rgba(27, 59, 43, 0.14);
+}
+
+/* Refined source pill badge */
+.np-source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+  background: rgba(27, 59, 43, 0.09) !important;
+  color: var(--jarida-emerald) !important;
+  border: 1px solid rgba(27, 59, 43, 0.2) !important;
+  font-weight: 800 !important;
+}
+
+.theme-dark .np-source-badge {
+  background: rgba(212, 175, 55, 0.14) !important;
+  color: #e9cc7a !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+}
+
+/* Authoritative Lead Headline & Editorial Deck */
+.np-headline-main {
+  font-family: "Amiri", serif !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.01em;
+  margin-top: 8px !important;
+  margin-bottom: 10px !important;
+}
+
+.np-sub-headline {
+  border-right: 3px solid var(--jarida-antique-gold);
+  padding-right: 12px;
+  margin-bottom: 14px !important;
+  font-family: "Noto Naskh Arabic", serif !important;
+}
+
+/* Magazine-grade crisp editorial photo (no muddy sepia wash) */
+.jarida-article-image {
+  width: 100% !important;
+  border-radius: 12px !important;
+  filter: none !important;
+  border: 1px solid rgba(184, 138, 59, 0.28);
+  box-shadow: 0 10px 26px rgba(20, 18, 14, 0.14) !important;
+  margin: 10px 0 14px !important;
+}
+
+/* Secondary news columns: clean editorial cards with hairline rules */
+.np-article-box {
+  border-bottom: 1px solid rgba(184, 138, 59, 0.28) !important;
+  padding: 12px 6px !important;
+  transition: background-color 0.2s ease;
+}
+
+.theme-light .np-article-box:hover,
+.theme-sepia .np-article-box:hover {
+  background-color: rgba(184, 138, 59, 0.06);
+  border-radius: 8px;
+}
+
+.np-article-title {
+  font-family: "Amiri", serif !important;
+  font-weight: 800 !important;
+  line-height: 1.42 !important;
+  margin-bottom: 4px !important;
+}
+
+/* Luxury Emerald Footer Bar */
+.np-footer-bar {
+  background: linear-gradient(90deg, var(--jarida-emerald-deep) 0%, var(--jarida-emerald) 100%) !important;
+  color: #f5ecdc !important;
+  border-top: 2px solid var(--jarida-antique-gold) !important;
+  border-radius: 10px !important;
+  padding: 9px 14px !important;
+  margin-top: 16px !important;
+  font-family: "Tajawal", sans-serif !important;
+}
+
+.np-footer-tag {
+  background: rgba(230, 212, 173, 0.2) !important;
+  color: #f8e7be !important;
+  border: 1px solid rgba(230, 212, 173, 0.45) !important;
+  border-radius: 999px !important;
+  padding: 2px 12px !important;
+  font-weight: 800 !important;
+}
+
+/* Refined Dark Mode Harmony */
+.theme-dark.fb-wrapper {
+  background: radial-gradient(circle at top center, #1f1912 0%, #110d09 100%) !important;
+}
+.theme-dark .fb-book {
+  background: #1a140e !important;
+  border: 1px solid #3c2f20 !important;
+}
+.theme-dark .np-sheet-mast h1,
+.theme-dark .np-mast h1 {
+  color: #f2dfb3 !important;
+}
