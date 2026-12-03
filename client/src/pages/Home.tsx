@@ -1532,7 +1532,12 @@ export default function Home() {
         <div className="flex items-center justify-between gap-2">
           {/* Logo / Brand Title */}
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="font-serif font-black text-base sm:text-lg text-[#233c30] tracking-tight whitespace-nowrap">
+            <img
+              src="/icons/jarida-icon.svg"
+              alt="شعار جريدة الأفق"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow-xs flex-shrink-0"
+            />
+            <span className="font-serif font-black text-base sm:text-lg text-[#1b3b2b] tracking-tight whitespace-nowrap">
               جريدة الأفق
             </span>
             <span className="hidden sm:inline-block text-[10.5px] bg-[#efe4cd] text-[#5e4b2f] px-2 py-0.5 rounded-full font-sans font-semibold border border-[#dfd0b0]">
