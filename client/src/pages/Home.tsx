@@ -797,6 +797,19 @@ function NewspaperSheetContent({
               {lead.content}
             </p>
           )}
+          {lead?.url && /^https?:\/\//i.test(lead.url) && (
+            <div className="my-2">
+              <a
+                href={lead.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2b7a9e] hover:text-[#1b526b] underline underline-offset-4 transition"
+              >
+                <span>اقرأ المقال الكامل في {lead.source || "المصدر الأصلي"} ↗</span>
+              </a>
+            </div>
+          )}
           {lead && (
             <div className="my-3">
               <VoiceReader
@@ -820,6 +833,17 @@ function NewspaperSheetContent({
                   </div>
                   <h3 className="np-article-title">{art.title}</h3>
                   <p className="np-article-text">{art.summary}</p>
+                  {art.url && /^https?:\/\//i.test(art.url) && (
+                    <a
+                      href={art.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-block mt-1.5 text-[11px] font-bold text-[#2b7a9e] hover:underline"
+                    >
+                      المصدر الأصلي ({art.source || "الموقع"}) ↗
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
@@ -832,6 +856,17 @@ function NewspaperSheetContent({
                   </div>
                   <h3 className="np-article-title">{art.title}</h3>
                   <p className="np-article-text">{art.summary}</p>
+                  {art.url && /^https?:\/\//i.test(art.url) && (
+                    <a
+                      href={art.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-block mt-1.5 text-[11px] font-bold text-[#2b7a9e] hover:underline"
+                    >
+                      المصدر الأصلي ({art.source || "الموقع"}) ↗
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
